@@ -16,14 +16,33 @@ from .i18n import _
 DATA_DIR = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "pomo"
 SESSIONS_FILE = DATA_DIR / "sessions.jsonl"
 MIN_ENTRY_SECONDS = 5 * 60  # work time entries shorter than this are not recorded
+DEFAULT_MERGE_GAP = 5 * 60  # merge gap of a snapshot saved before it was recorded (default short break)
+# A short break always lasts a bit more than its length (it ends on the first tick past zero):
+# this margin lets a gap of exactly one short break still merge
+MERGE_TOLERANCE_SECONDS = 5
 
 
 def snapshot_file(pid: int | None = None) -> Path:
     return DATA_DIR / f"current-{pid or os.getpid()}.json"
 
 
-def keep_entries(segments: list[dict]) -> list[dict]:
-    return [s for s in segments if s["end"] - s["start"] >= MIN_ENTRY_SECONDS]
+def merge_segments(segments: list[dict], merge_gap: float) -> list[dict]:
+    """Merge the consecutive segments separated by at most `merge_gap` seconds (the length of the
+    short break): the pauses and the short breaks between them are counted in the entry."""
+    merged: list[dict] = []
+    for seg in segments:
+        prev = merged[-1] if merged else None
+        if prev and seg["start"] - prev["end"] <= merge_gap + MERGE_TOLERANCE_SECONDS:
+            merged[-1] = {**prev, "end": max(prev["end"], seg["end"])}
+        else:
+            merged.append(dict(seg))
+    return merged
+
+
+def keep_entries(segments: list[dict], merge_gap: float) -> list[dict]:
+    """The segments worth recording: merged first, so that the pieces of work split by pauses or
+    short breaks count together towards MIN_ENTRY_SECONDS."""
+    return [s for s in merge_segments(segments, merge_gap) if s["end"] - s["start"] >= MIN_ENTRY_SECONDS]
 
 
 def entry_names(title: str, segments: list[dict]) -> list[str]:
@@ -87,9 +106,10 @@ def recover_snapshots() -> list[tuple[list[dict], str, str | None]]:
             cycle = list(data.get("cycle", []))
             if data.get("segment"):
                 cycle.append({**data["segment"], "end": data["last_seen"]})
+            merge_gap = data.get("merge_gap", DEFAULT_MERGE_GAP)
             recovered += [(kept, data.get("profile", ""), data.get("ics_dir"))
                           for segs in [*data.get("pending", []), cycle]
-                          if (kept := keep_entries(segs))]
+                          if (kept := keep_entries(segs, merge_gap))]
         except (OSError, ValueError, KeyError):
             pass
         snap.unlink(missing_ok=True)

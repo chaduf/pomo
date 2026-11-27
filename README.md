@@ -155,11 +155,13 @@ back to the pomodoro, which restarts fresh with the current profile.
 
 ### Time entries and calendar export (Google Calendar)
 
-pomo records your **work time** only (breaks and stopwatch time are never recorded):
+pomo records your **work time** (stopwatch time is never recorded):
 
-- each stretch of actual work becomes a time entry: pausing the timer splits the work into
-  several entries, and `n` during work ends the entry early;
-- entries shorter than **5 minutes** are dropped;
+- work separated by at most the profile's **short break** (5 min by default) makes a single time
+  entry, pauses and short breaks included: a cycle without longer pauses gives one entry, from
+  the first work to the long break. A longer timer pause splits the work into several entries,
+  and `n` during work ends the entry early (unless the next work starts within a short break);
+- entries shorter than **5 minutes** are dropped (after merging);
 - nothing is written until the **end of the cycle** (when the long break starts). A form then asks
   for a **title** (required) and a **description** (optional), with a live preview of the entries;
   **Save** (`Ctrl+S`) records them, **Discard** drops them;
@@ -167,8 +169,8 @@ pomo records your **work time** only (breaks and stopwatch time are never record
   and work left by a closed window or a crash (saved every 30 s) is offered at the next launch.
 
 Naming: a cycle with a single entry uses the title as is; with several entries they are named
-`<title>_work_<n>`, where `<n>` is the work number in the cycle, plus `.<k>` when that work was
-split by pauses (e.g. `API_work_1`, `API_work_2.1`, `API_work_2.2`, `API_work_3`).
+`<title>_work_<n>`, where `<n>` is the number of the work the entry starts in, plus `.<k>` when
+that work was split by a pause longer than the short break (e.g. `API_work_1`, `API_work_2.1`, `API_work_2.2`, `API_work_3`).
 
 When you save, pomo writes the cycle's entries to an `.ics` file in the profile's `ics_dir`
 (default `~/.local/share/pomo/ics`, override with `--ics-dir`), named

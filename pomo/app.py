@@ -124,6 +124,11 @@ class Pomo(App):
         self.render_state()
 
     # ---- time entries --------------------------------------------------
+    @property
+    def merge_gap(self) -> int:
+        """Work separated by at most a short break is recorded as one entry."""
+        return self.settings["short_break"] * 60
+
     def save_snapshot(self) -> None:
         """Persist the unrecorded work so that a crash or a closed window loses nothing."""
         self.last_snapshot = system.monotonic()
@@ -134,12 +139,12 @@ class Pomo(App):
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         snapshot_file().write_text(json.dumps({"profile": self.profile or "", "ics_dir": self.settings["ics_dir"],
                                                "segment": segment, "cycle": cycle, "pending": self.pending,
-                                               "last_seen": system.wall_time()}))
+                                               "merge_gap": self.merge_gap, "last_seen": system.wall_time()}))
 
     def record_then(self, segments: list[dict], kind: str, then=None) -> None:
         """Ask for a title/description for the work segments worth recording, then call `then`.
         kind: "complete", "unfinished" (r, q, switch) or "recovered"."""
-        segments = keep_entries(segments)
+        segments = keep_entries(segments, self.merge_gap)
         if not segments:
             self.save_snapshot()
             if kind == "complete":
