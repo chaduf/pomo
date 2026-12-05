@@ -18,7 +18,7 @@ from datetime import date
 
 from . import i18n, system
 from .app import Pomo
-from .config import CONFIG_FILE, DEFAULTS, ConfigError, load_config, resolve_settings
+from .config import CONFIG_FILE, DEFAULTS, UNLIMITED_CYCLES, ConfigError, cycles_label, load_config, resolve_settings
 from .entries import export_ics
 from .i18n import LANGUAGES, _, resolve_language
 from .modes import POMODORO, STOPWATCH
@@ -28,6 +28,13 @@ def positive_int(v: str) -> int:
     n = int(v)
     if n <= 0:
         raise argparse.ArgumentTypeError(_("must be an integer > 0"))
+    return n
+
+
+def cycles_arg(v: str) -> int:
+    n = int(v)
+    if n <= 0 and n != UNLIMITED_CYCLES:
+        raise argparse.ArgumentTypeError(_("must be an integer > 0, or -1 for an unlimited cycle"))
     return n
 
 
@@ -52,8 +59,9 @@ def build_parser() -> argparse.ArgumentParser:
                     help=_("short break minutes ({default})", default=DEFAULTS["short_break"]))
     ap.add_argument("-l", "--long-break", type=positive_int,
                     help=_("long break minutes ({default})", default=DEFAULTS["long_break"]))
-    ap.add_argument("-c", "--cycles", type=positive_int,
-                    help=_("work sessions before the long break ({default})", default=DEFAULTS["cycles"]))
+    ap.add_argument("-c", "--cycles", type=cycles_arg,
+                    help=_("work sessions before the long break, -1 for an unlimited cycle ({default})",
+                           default=DEFAULTS["cycles"]))
     ap.add_argument("--on-work-start", metavar="CMD",
                     help=_("command run when work starts (\"{default}\")", default=DEFAULTS["on_work_start"]))
     ap.add_argument("--ics-dir", metavar="DIR",
@@ -112,7 +120,7 @@ def run(args: argparse.Namespace, cfg: dict) -> None:
             mark = "*" if name == default_profile else " "
             print(f"{mark} {name:<12} " + _(
                 "work {work} min · break {short} min · long break {long} min · {cycles} cycles",
-                work=v["work"], short=v["short_break"], long=v["long_break"], cycles=v["cycles"]))
+                work=v["work"], short=v["short_break"], long=v["long_break"], cycles=cycles_label(v["cycles"])))
             print(f"  {'':<12} " + _("start: {start}  ·  end: {end}",
                                      start=v["on_work_start"] or _("(nothing)"),
                                      end=v["on_work_end"] or _("(nothing)")))

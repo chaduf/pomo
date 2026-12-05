@@ -65,6 +65,10 @@ TRANSLATIONS = {
         "error in {file}: {error}": "erreur dans {file} : {error}",
         "unknown key '{key}' in {where} (expected: {keys})": "clé inconnue « {key} » dans {where} (attendu : {keys})",
         "'{key}' must be an integer > 0 ({where})": "« {key} » doit être un entier > 0 ({where})",
+        "'{key}' must be an integer > 0, or -1 for an unlimited cycle ({where})":
+            "« {key} » doit être un entier > 0, ou -1 pour un cycle illimité ({where})",
+        "must be an integer > 0, or -1 for an unlimited cycle": "doit être un entier > 0, ou -1 pour un cycle illimité",
+        "Unlimited cycle: no long break": "Cycle illimité : pas de pause longue",
         "'{key}' must be a string ({where})": "« {key} » doit être une chaîne ({where})",
         "profile '{name}'": "le profil « {name} »",
         "profile '{name}' not found (available: {names})": "profil « {name} » introuvable (disponibles : {names})",
@@ -93,7 +97,8 @@ TRANSLATIONS = {
         "work minutes ({default})": "minutes de travail ({default})",
         "short break minutes ({default})": "minutes de pause courte ({default})",
         "long break minutes ({default})": "minutes de pause longue ({default})",
-        "work sessions before the long break ({default})": "répétitions avant la pause longue ({default})",
+        "work sessions before the long break, -1 for an unlimited cycle ({default})":
+            "répétitions avant la pause longue, -1 pour un cycle illimité ({default})",
         "command run when work starts (\"{default}\")": "commande au début du travail (« {default} »)",
         "command run when work ends (\"{default}\")": "commande à la fin du travail (« {default} »)",
         "start with the hooks disabled (c toggles them in the app)":

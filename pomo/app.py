@@ -19,7 +19,7 @@ from textual.widgets import (Button, DataTable, Digits, Input, Label, OptionList
 from textual.widgets.option_list import Option
 
 from . import i18n, system
-from .config import CONFIG_FILE, ConfigError, load_config, resolve_settings
+from .config import CONFIG_FILE, ConfigError, cycles_label, load_config, resolve_settings
 from .entries import (DATA_DIR, MIN_ENTRY_SECONDS, entry_names, ics_path, keep_entries, record_entries,
                       recover_snapshots, snapshot_file, write_cycle_ics)
 from .i18n import _
@@ -412,7 +412,8 @@ class ProfileMenu(ModalScreen[str | None]):
         options = [
             Option(f"{'●' if name == self.current else ' '} {name:<12} " + _(
                 "work {work} min · break {short} min · long break {long} min · {cycles} cycles",
-                work=v["work"], short=v["short_break"], long=v["long_break"], cycles=v["cycles"]), id=name)
+                work=v["work"], short=v["short_break"], long=v["long_break"], cycles=cycles_label(v["cycles"])),
+                id=name)
             for name, v in self.entries.items()
         ]
         with Vertical(id="menu"):

@@ -10,6 +10,7 @@
 #   work         length of a work session                (default: 25)
 #   short_break  length of the short break                (default: 5)
 #   cycles       work sessions before the long break      (default: 4)
+#                -1 = unlimited cycle: short breaks only, never a long break
 #   long_break   length of the long break (optional)      (default: 15)
 #   ics_dir      directory of the .ics file written when a cycle's work is recorded
 #                (optional, default: "~/.local/share/pomo/ics")
@@ -53,6 +54,17 @@ work = 50
 short_break = 10
 cycles = 3
 long_break = 30
+
+# Unlimited cycles: short breaks only, never a long break
+[profiles.classicInf]
+work = 25
+short_break = 5
+cycles = -1
+
+[profiles.deepInf]
+work = 50
+short_break = 10
+cycles = -1
 
 [profiles.short]
 work = 15

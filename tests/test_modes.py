@@ -157,6 +157,28 @@ class PomodoroModeTest(ModeTestCase):
         self.assertEqual(self.pm.cycles, 1)
         self.assertEqual(self.reported[-1][2], "warning")
 
+    def test_unlimited_cycle_has_only_short_breaks(self):
+        self.pm.settings = {**self.pm.settings, "cycles": -1}
+        self.pm.reset()
+        bodies = []
+        self.pm.events.announce = lambda title, body, icon: bodies.append(body)
+        self.pm.toggle()
+        for _ in range(5):
+            self.pm.skip()  # work -> short break
+            self.assertEqual(self.pm.phase, "short")
+            self.pm.skip()  # short break -> work
+        self.assertNotIn(("cycle_complete",), self.reported)
+        self.assertEqual(self.pm.view().info, "Profile: classic  ·  Pomodoros: 5  ·  cycle 6/∞")
+        self.assertEqual(bodies[-1], "Session 6/∞ — 25 min")
+
+    def test_unlimited_cycle_ignores_add_and_remove(self):
+        self.pm.settings = {**self.pm.settings, "cycles": -1}
+        self.pm.reset()
+        self.pm.add_cycle()
+        self.pm.remove_cycle()
+        self.assertEqual(self.pm.cycles, -1)
+        self.assertEqual(self.reported[-1][1:], ("Unlimited cycle: no long break", "information"))
+
     def test_interrupt_stops_and_hands_over_the_work(self):
         self.pm.toggle()
         self.run_for(600)

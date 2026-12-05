@@ -19,6 +19,7 @@ DEFAULTS = {
     "ics_dir": "~/.local/share/pomo/ics",
 }
 INT_KEYS = ("work", "short_break", "long_break", "cycles")
+UNLIMITED_CYCLES = -1  # cycles = -1: no long break, the cycle never ends
 HOOK_KEYS = ("on_work_start", "on_work_end")
 PATH_KEYS = ("ics_dir",)
 LEGACY_KEYS = ("profils", "defaut", "commandes")
@@ -44,10 +45,20 @@ def parse_values(table: dict, where: str, allowed: tuple[str, ...]) -> dict:
             raise ConfigError(_("unknown key '{key}' in {where} (expected: {keys})",
                    key=key, where=where, keys=", ".join(allowed)))
         if key in INT_KEYS and (not isinstance(val, int) or isinstance(val, bool) or val <= 0):
-            raise ConfigError(_("'{key}' must be an integer > 0 ({where})", key=key, where=where))
+            if key == "cycles" and val == UNLIMITED_CYCLES and not isinstance(val, bool):
+                continue
+            raise ConfigError(_("'{key}' must be an integer > 0 ({where})", key=key, where=where)
+                              if key != "cycles" else
+                              _("'{key}' must be an integer > 0, or -1 for an unlimited cycle ({where})",
+                                key=key, where=where))
         if key in HOOK_KEYS + PATH_KEYS and not isinstance(val, str):
             raise ConfigError(_("'{key}' must be a string ({where})", key=key, where=where))
     return dict(table)
+
+
+def cycles_label(cycles: int) -> str:
+    """The number of work sessions of a cycle as shown to the user: ∞ when unlimited."""
+    return "∞" if cycles == UNLIMITED_CYCLES else str(cycles)
 
 
 def profile_values(profiles: dict, name: str) -> dict:

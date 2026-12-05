@@ -7,6 +7,7 @@ mode it is."""
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from .config import UNLIMITED_CYCLES, cycles_label
 from .i18n import _
 
 POMODORO, STOPWATCH = "pomodoro", "stopwatch"
@@ -213,6 +214,11 @@ class PomodoroMode(TimerMode):
     def idle(self) -> bool:
         return not self.running and not self.started
 
+    @property
+    def unlimited(self) -> bool:
+        """cycles = -1: only short breaks, the long break never comes."""
+        return self.cycles == UNLIMITED_CYCLES
+
     # ---- side effects, reported to the App
     def hook(self, which: str, event: str) -> None:
         """which: start|end; event: start|resume (start) or end|pause|quit|switch|reset (end)."""
@@ -256,7 +262,7 @@ class PomodoroMode(TimerMode):
             self.hook("start", "start")
             self.events.announce(f"{ICONS[WORK]} {_('Back to work!')}",
                                  _("Session {n}/{total} — {minutes} min", n=self.cycle_done + 1,
-                                   total=self.cycles, minutes=self.durations[WORK] // 60),
+                                   total=cycles_label(self.cycles), minutes=self.durations[WORK] // 60),
                                  "appointment-soon")
         else:
             if leaving_work:
@@ -273,7 +279,7 @@ class PomodoroMode(TimerMode):
         self.close_segment()  # n during work cuts the entry short
         self.done_pomodoros += 1
         self.cycle_done += 1
-        if self.cycle_done < self.cycles:
+        if self.unlimited or self.cycle_done < self.cycles:
             self.start_phase(SHORT)
             return
         self.cycle_done = 0  # the long break opens the next cycle
@@ -328,12 +334,18 @@ class PomodoroMode(TimerMode):
                              minutes=EXTEND_MINUTES), "information")
 
     def add_cycle(self) -> None:
+        if self.unlimited:
+            self.unlimited_notice()
+            return
         self.cycles += 1
         self.events.notice(_("Cycle: {n} work session(s) before the long break", n=self.cycles),
                            "information")
 
     def remove_cycle(self) -> None:
         """Remove a work session from the cycle, never below the current (or next) one."""
+        if self.unlimited:
+            self.unlimited_notice()
+            return
         minimum = self.cycle_done + 1
         if self.cycles <= minimum:
             self.events.notice(_("Cannot remove: this cycle needs at least {n} work session(s)",
@@ -342,6 +354,9 @@ class PomodoroMode(TimerMode):
         self.cycles -= 1
         self.events.notice(_("Cycle: {n} work session(s) before the long break", n=self.cycles),
                            "information")
+
+    def unlimited_notice(self) -> None:
+        self.events.notice(_("Unlimited cycle: no long break"), "information")
 
     # ---- display
     def seconds_left(self) -> int:
@@ -356,7 +371,7 @@ class PomodoroMode(TimerMode):
                     clock=f"{mm:02d}:{ss:02d}",
                     info=(_("Profile: {name}  ·  ", name=self.profile) if self.profile else "")
                     + _("Pomodoros: {done}  ·  cycle {n}/{total}", done=self.done_pomodoros,
-                        n=self.cycle_done + 1, total=self.cycles),
+                        n=self.cycle_done + 1, total=cycles_label(self.cycles)),
                     progress=(self.phase_total - secs, self.phase_total))
 
     def waybar_state(self, wall_time: float) -> tuple[dict, tuple, int]:

@@ -243,6 +243,10 @@ on_work_end = '[ "$POMO_EVENT" = pause ] || echo "end $POMO_PROFILE" >> ~/.local
 `>` / `<` change the number of work sessions of the cycle for the current session only: `r` or a
 profile switch goes back to the profile's `cycles`.
 
+`cycles = -1` (or `-c -1`) makes an unlimited cycle: only short breaks, never a long break. The
+info line shows `cycle 3/∞`, and `>` / `<` do nothing. As the cycle never ends, its work is
+recorded when you leave it (`r`, `q`, a profile or mode switch), not at a long break.
+
 Precedence: defaults < `[hooks]` < profile < CLI options. An empty string `""` disables a hook.
 
 Press `c` in pomodoro mode to disable or re-enable the hooks for the rest of the session (the
